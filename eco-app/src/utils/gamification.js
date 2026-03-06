@@ -75,6 +75,39 @@ export async function awardXP(userId, amount, reason = '') {
   }
 }
 
+// --- Sustainability Stats (writes to Supabase) ---
+
+export async function updateSustainabilityStats(userId, { wasteKg = 0, waterL = 0, trees = 0 }) {
+  try {
+    const { data: user, error: fetchErr } = await supabase
+      .from('users')
+      .select('waste_sorted_kg, water_saved_l, trees_planted')
+      .eq('id', userId)
+      .single()
+
+    if (fetchErr) throw fetchErr
+
+    const updates = {}
+    if (wasteKg > 0) updates.waste_sorted_kg = (user.waste_sorted_kg || 0) + wasteKg
+    if (waterL > 0) updates.water_saved_l = (user.water_saved_l || 0) + waterL
+    if (trees > 0) updates.trees_planted = (user.trees_planted || 0) + trees
+
+    if (Object.keys(updates).length === 0) return { success: true }
+
+    const { error: updateErr } = await supabase
+      .from('users')
+      .update(updates)
+      .eq('id', userId)
+
+    if (updateErr) throw updateErr
+
+    return { success: true, updates }
+  } catch (err) {
+    console.error('Failed to update stats:', err)
+    return { success: false, error: err }
+  }
+}
+
 // --- Badge Definitions ---
 
 export const BADGES = [
